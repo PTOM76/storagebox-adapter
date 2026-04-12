@@ -1,10 +1,8 @@
 package net.pitan76.storageboxadapter.block;
 
 import net.minecraft.block.entity.BlockEntityType;
-import net.minecraft.item.ItemStack;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
 import net.pitan76.mcpitanlib.api.event.block.TileCreateEvent;
 import net.pitan76.mcpitanlib.api.event.container.factory.DisplayNameArgs;
 import net.pitan76.mcpitanlib.api.event.container.factory.ExtraDataArgs;
@@ -24,7 +22,8 @@ import net.pitan76.mcpitanlib.api.util.ItemStackUtil;
 import net.pitan76.mcpitanlib.api.util.RegistryLookupUtil;
 import net.pitan76.mcpitanlib.api.util.TextUtil;
 import net.pitan76.mcpitanlib.api.util.collection.ItemStackList;
-import net.pitan76.mcpitanlib.api.util.math.PosUtil;
+import net.pitan76.mcpitanlib.midohra.item.ItemStack;
+import net.pitan76.mcpitanlib.midohra.util.math.BlockPos;
 import net.pitan76.storageboxadapter.screen.AdapterScreenHandler;
 import net.pitan76.storageboxadapter.util.StorageBoxUtil;
 
@@ -33,7 +32,7 @@ public class AdapterBlockEntity extends CompatBlockEntity implements ExtendBlock
     public ItemStackList inv = ItemStackList.ofSize(1, ItemStackUtil.empty());
     public ItemStackList tmpInv = ItemStackList.ofSize(1, ItemStackUtil.empty());
 
-    public ItemStack prevStack = ItemStackUtil.empty();
+    public ItemStack prevStack = ItemStack.EMPTY;
     public int tmpStackMaxCount = 32;
 
     public AdapterBlockEntity(BlockEntityType<?> type, TileCreateEvent e) {
@@ -51,10 +50,10 @@ public class AdapterBlockEntity extends CompatBlockEntity implements ExtendBlock
 
     @Override
     public void writeExtraData(ExtraDataArgs args) {
-        BlockPos pos = callGetPos();
-        args.writeVar(PosUtil.x(pos));
-        args.writeVar(PosUtil.y(pos));
-        args.writeVar(PosUtil.z(pos));
+        BlockPos pos = getMidohraPos();
+        args.writeVar(pos.getX());
+        args.writeVar(pos.getY());
+        args.writeVar(pos.getZ());
     }
 
     @Override
@@ -69,7 +68,7 @@ public class AdapterBlockEntity extends CompatBlockEntity implements ExtendBlock
 
     @Override
     public boolean canInsert(CanInsertArgs args) {
-        if (inv.get(0).isEmpty()) return false;
+        if (inv.isEmpty(0)) return false;
         return VanillaStyleSidedInventory.super.canInsert(args);
     }
 
@@ -95,11 +94,11 @@ public class AdapterBlockEntity extends CompatBlockEntity implements ExtendBlock
     public void tick(TileTickEvent<AdapterBlockEntity> e) {
         if (e.isClient()) return;
         if (inv.isEmpty()) {
-            tmpInv.set(0, ItemStackUtil.empty());
+            tmpInv.set(0, ItemStack.EMPTY);
             return;
         }
 
-        ItemStack storageBoxStack = inv.get(0);
+        ItemStack storageBoxStack = inv.getAsMidohra(0);
         if (!StorageBoxUtil.isStorageBox(storageBoxStack)) return;
 
         int count = StorageBoxUtil.getCount(storageBoxStack, RegistryLookupUtil.getRegistryLookup(this));
@@ -109,35 +108,35 @@ public class AdapterBlockEntity extends CompatBlockEntity implements ExtendBlock
             ItemStack stack = StorageBoxUtil.getStack(storageBoxStack, RegistryLookupUtil.getRegistryLookup(this));
 
             prevStack = storageBoxStack;
-            if (ItemStackUtil.isEmpty(stack) || count <= 0) {
-                tmpInv.set(0, ItemStackUtil.empty());
+            if (stack.isEmpty() || count <= 0) {
+                tmpInv.set(0, ItemStack.EMPTY);
                 return;
             }
 
-            tmpStackMaxCount = ItemStackUtil.getMaxCount(stack);
+            tmpStackMaxCount = stack.getMaxCount();
             min = Math.min(count, tmpStackMaxCount / 2);
-            ItemStackUtil.setCount(stack, min);
+            stack.setCount(min);
             tmpInv.set(0, stack);
         }
 
-        ItemStack adapterStack = tmpInv.get(0);
+        ItemStack adapterStack = tmpInv.getAsMidohra(0);
         if (count <= 0) { // StorageBoxが空のときはadapterInvの中身をStorageBoxに移す
             if (StorageBoxUtil.canInsert(adapterStack)) {
-                ItemStack newStack = ItemStackUtil.copy(adapterStack);
+                ItemStack newStack = adapterStack.copy();
                 StorageBoxUtil.setStack(storageBoxStack, newStack, RegistryLookupUtil.getRegistryLookup(this));
-                StorageBoxUtil.setCount(storageBoxStack, ItemStackUtil.getCount(newStack));
+                StorageBoxUtil.setCount(storageBoxStack, newStack.getCount());
                 inv.set(0, storageBoxStack);
-                tmpStackMaxCount = ItemStackUtil.getMaxCount(newStack);
+                tmpStackMaxCount = newStack.getMaxCount();
                 return;
             }
         }
 
         // adapterInvのstackが変わったらStorageBoxの中身を更新
-        int adapterCount = ItemStackUtil.getCount(adapterStack);
+        int adapterCount = adapterStack.getCount();
         if (adapterCount != min) {
             count = count + (adapterCount - min);
             StorageBoxUtil.setCount(storageBoxStack, count);
-            ItemStackUtil.setCount(adapterStack, Math.min(count, tmpStackMaxCount / 2));
+            adapterStack.setCount(Math.min(count, tmpStackMaxCount / 2));
             tmpInv.set(0, adapterStack);
         }
     }

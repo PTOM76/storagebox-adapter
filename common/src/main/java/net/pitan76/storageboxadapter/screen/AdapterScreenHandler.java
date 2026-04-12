@@ -10,18 +10,20 @@ import net.pitan76.mcpitanlib.api.entity.Player;
 import net.pitan76.mcpitanlib.api.gui.ExtendedScreenHandler;
 import net.pitan76.mcpitanlib.api.network.PacketByteUtil;
 import net.pitan76.mcpitanlib.api.util.*;
-import net.pitan76.mcpitanlib.api.util.math.PosUtil;
+import net.pitan76.mcpitanlib.api.util.inventory.CompatInventory;
+import net.pitan76.mcpitanlib.api.util.inventory.CompatPlayerInventory;
+import net.pitan76.mcpitanlib.midohra.util.math.BlockPos;
 import net.pitan76.storageboxadapter.block.AdapterBlockEntity;
 import net.pitan76.storageboxadapter.screen.slot.StorageBoxSlot;
 import org.jetbrains.annotations.Nullable;
 
 public class AdapterScreenHandler extends ExtendedScreenHandler {
     public Inventory inv;
-    public PlayerInventory playerInventory;
+    public CompatPlayerInventory playerInventory;
     public AdapterBlockEntity tile;
 
     public AdapterScreenHandler(int syncId, PlayerInventory playerInventory, PacketByteBuf buf) {
-        this(syncId, playerInventory, null, InventoryUtil.createSimpleInventory(1));
+        this(syncId, playerInventory, null, new CompatInventory(1));
 
         try {
             int x = PacketByteUtil.readInt(buf);
@@ -29,7 +31,9 @@ public class AdapterScreenHandler extends ExtendedScreenHandler {
             int z = PacketByteUtil.readInt(buf);
 
             Player player = new Player(playerInventory.player);
-            tile = (AdapterBlockEntity) WorldUtil.getBlockEntity(player.getWorld(), PosUtil.flooredBlockPos(x, y, z));
+            tile = player.getMidohraWorld()
+                    .getBlockEntity(BlockPos.of(x, y, z))
+                    .getCompatBlockEntity(AdapterBlockEntity.class);
         } catch (IndexOutOfBoundsException ignored) { }
     }
 
@@ -37,7 +41,7 @@ public class AdapterScreenHandler extends ExtendedScreenHandler {
         super(ScreenHandlers.ADAPTER, syncId);
 
         this.inv = inv;
-        this.playerInventory = playerInventory;
+        this.playerInventory = new CompatPlayerInventory(playerInventory);
         this.tile = tile;
         addPlayerMainInventorySlots(playerInventory, 8, 84);
         addPlayerHotbarSlots(playerInventory, 8, 142);

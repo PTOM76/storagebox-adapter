@@ -11,6 +11,7 @@ import net.pitan76.mcpitanlib.api.event.block.ItemScattererUtil;
 import net.pitan76.mcpitanlib.api.event.block.StateReplacedEvent;
 import net.pitan76.mcpitanlib.api.event.block.TileCreateEvent;
 import net.pitan76.mcpitanlib.api.util.CompatActionResult;
+import net.pitan76.mcpitanlib.midohra.block.entity.BlockEntityWrapper;
 import net.pitan76.mcpitanlib.midohra.util.math.BlockPos;
 import net.pitan76.mcpitanlib.midohra.world.World;
 import org.jetbrains.annotations.Nullable;
@@ -27,10 +28,10 @@ public class AdapterBlock extends CompatBlock implements ExtendBlockEntityProvid
         if (e.isClient()) return e.success();
 
         Player player = e.getPlayer();
-        BlockEntity blockEntity = e.getBlockEntity();
-        if (!(blockEntity instanceof AdapterBlockEntity)) return e.success();
+        BlockEntityWrapper blockEntity = e.getBlockEntityWrapper();
+        if (!blockEntity.instanceOf(AdapterBlockEntity.class)) return e.success();
 
-        AdapterBlockEntity adapterBlockEntity = (AdapterBlockEntity) blockEntity;
+        AdapterBlockEntity adapterBlockEntity = blockEntity.getCompatBlockEntity(AdapterBlockEntity.class);
         player.openExtendedMenu(adapterBlockEntity);
 
         return e.success();
@@ -42,9 +43,9 @@ public class AdapterBlock extends CompatBlock implements ExtendBlockEntityProvid
         BlockPos pos = e.getMidohraPos();
         if (e.isSameState()) return;
 
-        BlockEntity blockEntity = e.getBlockEntity();
-        if (blockEntity instanceof AdapterBlockEntity) {
-            AdapterBlockEntity adapter = (AdapterBlockEntity) blockEntity;
+        BlockEntityWrapper blockEntity = e.getBlockEntityWrapper();
+        if (blockEntity.instanceOf(AdapterBlockEntity.class)) {
+            AdapterBlockEntity adapter = blockEntity.getCompatBlockEntity(AdapterBlockEntity.class);
             ItemScattererUtil.spawn(world, pos, adapter.inv);
             e.updateComparators();
         }
